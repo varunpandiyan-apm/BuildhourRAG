@@ -179,12 +179,16 @@ and `RATE_LIMIT_PER_MIN` (default `10`) protects `POST /api/chat`.
 
 ### Vercel (both services)
 
-Two Vercel projects from this one repository:
+Two Vercel projects from this one repository, both connected to `main`
+(a push deploys both):
 
 | Project | Root Directory | Preset | Build | Env |
 |---|---|---|---|---|
 | `hdfc-mf-faq-api` | `backend` | Container (`Dockerfile.vercel`) | image build | `GROQ_API_KEY`, `CORS_ORIGINS`, `PORT=8000` |
-| `hdfc-mf-faq` | `frontend` | Next.js | `npm ci` → `npm run build` | `NEXT_PUBLIC_API_BASE_URL` |
+| `buildhourrag` | `frontend` | Next.js | `npm ci` → `npm run build` | `NEXT_PUBLIC_API_BASE_URL` |
+
+Live: <https://buildhourrag.vercel.app> (UI) and
+<https://hdfc-mf-faq-api-product-10e6.vercel.app/api/health> (API, 47 chunks).
 
 The API image bakes the corpus and the embedding model in at build time
 (`backend/Dockerfile.vercel`), because Vercel containers are read-only and have

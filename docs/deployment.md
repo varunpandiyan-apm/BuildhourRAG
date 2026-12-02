@@ -11,6 +11,17 @@ alternative.
 > was: the rate limiter, CORS, health checks, persistence across a backend
 > restart, and secret hygiene (see [Verification](#6-verification)).
 
+### Live deployment (Vercel)
+
+| Service | URL | Vercel project | Root Directory |
+|---|---|---|---|
+| Frontend | <https://buildhourrag.vercel.app> | `buildhourrag` | `frontend` |
+| Backend | <https://hdfc-mf-faq-api-product-10e6.vercel.app> | `hdfc-mf-faq-api` | `backend` |
+
+Both projects track `main` on GitHub: a push triggers a production deployment.
+`NEXT_PUBLIC_API_BASE_URL` on the frontend points at the backend's stable
+`*-product-10e6.vercel.app` alias, not at a per-deployment URL.
+
 ---
 
 ## 1. What runs where

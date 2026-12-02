@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Environment
+.env
+.env.local
+
+# Data artifacts
+backend/data/chroma/
+backend/data/raw/*
+!backend/data/raw/.gitkeep
+backend/data/manifest.json
+backend/eval/report.json
+backend/eval/generation_results.json
+
+# Node
+node_modules/
+.next/
+out/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

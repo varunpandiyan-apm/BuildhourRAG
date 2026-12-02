@@ -1,0 +1,44 @@
+name: hdfc-mf-faq
+
+services:
+  backend:
+    build:
+      context: ./backend
+    image: hdfc-mf-faq-backend
+    env_file:
+      - ./backend/.env
+    environment:
+      # Container paths win over the local ./data paths in backend/.env.
+      RAW_DIR: /data/raw
+      MANIFEST_PATH: /data/manifest.json
+      CHROMA_PATH: /data/chroma
+      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000"]}'
+      RATE_LIMIT_PER_MIN: "${RATE_LIMIT_PER_MIN:-10}"
+      RUN_INGEST: "${RUN_INGEST:-auto}"
+    volumes:
+      - mf_data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}"
+    image: hdfc-mf-faq-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mf_data:

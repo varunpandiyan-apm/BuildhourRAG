@@ -1,0 +1,15 @@
+{"id":"r01","query":"Expense ratio of HDFC Flexi Cap Fund?","scheme":"flexi_cap","matchers":["expense ratio"]}
+{"id":"r02","query":"Exit load for HDFC Flexi Cap?","scheme":"flexi_cap","matchers":["exit load"]}
+{"id":"r03","query":"Minimum SIP for HDFC Flexi Cap?","scheme":"flexi_cap","matchers":["min. for sip","minimum sip"]}
+{"id":"r04","query":"Expense ratio of HDFC Large Cap Fund?","scheme":"large_cap","matchers":["expense ratio"]}
+{"id":"r05","query":"Exit load on HDFC Large Cap Fund?","scheme":"large_cap","matchers":["exit load"]}
+{"id":"r06","query":"Minimum SIP for HDFC Large Cap?","scheme":"large_cap","matchers":["min. for sip","minimum sip"]}
+{"id":"r07","query":"Expense ratio of HDFC Mid Cap Fund?","scheme":"mid_cap","matchers":["expense ratio"]}
+{"id":"r08","query":"Exit load for HDFC Mid Cap Fund?","scheme":"mid_cap","matchers":["exit load"]}
+{"id":"r09","query":"Minimum SIP for HDFC Mid Cap?","scheme":"mid_cap","matchers":["min. for sip","minimum sip"]}
+{"id":"r10","query":"Expense ratio of HDFC ELSS Tax Saver?","scheme":"elss","matchers":["expense ratio"]}
+{"id":"r11","query":"ELSS lock-in period?","scheme":"elss","matchers":["lock-in","lockin"]}
+{"id":"r12","query":"Minimum SIP for HDFC ELSS?","scheme":"elss","matchers":["min. for sip","minimum sip"]}
+{"id":"r13","query":"What is the benchmark of HDFC Flexi Cap?","scheme":"flexi_cap","matchers":["benchmark"]}
+{"id":"r14","query":"Risk level of HDFC Mid Cap Fund?","scheme":"mid_cap","matchers":["very high risk"]}
+{"id":"r15","query":"Fund size of HDFC Large Cap Fund?","scheme":"large_cap","matchers":["fund size","aum"]}

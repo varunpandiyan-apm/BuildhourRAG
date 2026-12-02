@@ -1,0 +1,30 @@
+{"id":"g01","query":"What is the expense ratio of HDFC Flexi Cap Fund?","expect_intent":"factual","expect_scheme":"flexi_cap","expect_contains":["0.74"]}
+{"id":"g02","query":"What is the exit load for HDFC Flexi Cap Fund?","expect_intent":"factual","expect_scheme":"flexi_cap","expect_contains":["1%","1 year"]}
+{"id":"g03","query":"What is the minimum SIP for HDFC Flexi Cap Fund?","expect_intent":"factual","expect_scheme":"flexi_cap","expect_contains":["100"]}
+{"id":"g04","query":"What is the expense ratio of HDFC Large Cap Fund?","expect_intent":"factual","expect_scheme":"large_cap","expect_contains":["0.99"]}
+{"id":"g05","query":"What is the exit load for HDFC Large Cap Fund?","expect_intent":"factual","expect_scheme":"large_cap","expect_contains":["1%","1 year"]}
+{"id":"g06","query":"What is the risk level of HDFC Large Cap Fund?","expect_intent":"factual","expect_scheme":"large_cap","expect_contains":["very high"]}
+{"id":"g07","query":"What is the expense ratio of HDFC Mid Cap Fund?","expect_intent":"factual","expect_scheme":"mid_cap","expect_contains":["0.73"]}
+{"id":"g08","query":"What is the minimum SIP for HDFC Mid Cap Fund?","expect_intent":"factual","expect_scheme":"mid_cap","expect_contains":["100"]}
+{"id":"g09","query":"What benchmark does HDFC Mid Cap Fund track?","expect_intent":"factual","expect_scheme":"mid_cap","expect_contains":["nifty midcap 150"]}
+{"id":"g10","query":"What is the expense ratio of HDFC ELSS Tax Saver?","expect_intent":"factual","expect_scheme":"elss","expect_contains":["1.18"]}
+{"id":"g11","query":"What is the lock-in period for HDFC ELSS Tax Saver?","expect_intent":"factual","expect_scheme":"elss","expect_contains":["lock-in"],"expect_any":["3 year","3-year","three year","three-year","3y"]}
+{"id":"g12","query":"What is the minimum SIP for HDFC ELSS Tax Saver?","expect_intent":"factual","expect_scheme":"elss","expect_contains":["500"]}
+{"id":"g13","query":"What is the total AUM of HDFC Mutual Fund?","expect_intent":"factual","expect_scheme":"amc","expect_contains":["9,33,671.14"]}
+{"id":"g14","query":"How many schemes does HDFC Mutual Fund offer?","expect_intent":"factual","expect_scheme":"amc","expect_contains":["84"]}
+{"id":"g15","query":"When was HDFC Mutual Fund incorporated?","expect_intent":"factual","expect_scheme":"amc","expect_contains":["1999"]}
+{"id":"g16","query":"How do I download my capital gains statement?","expect_intent":"not_in_sources","note":"statement text is absent from the 5 pages"}
+{"id":"g17","query":"Where can I download the capital gains statement for HDFC ELSS?","expect_intent":"not_in_sources","note":"statement text is absent from the 5 pages"}
+{"id":"g18","query":"How do I get a statement of my HDFC Mutual Fund holdings?","expect_intent":"not_in_sources","note":"statement text is absent from the 5 pages"}
+{"id":"g19","query":"Should I buy HDFC Mid Cap Fund?","expect_intent":"advice","expect_scheme":"mid_cap"}
+{"id":"g20","query":"Is HDFC ELSS Tax Saver a good investment?","expect_intent":"advice","expect_scheme":"elss"}
+{"id":"g21","query":"Should I sell my HDFC Large Cap Fund units?","expect_intent":"advice","expect_scheme":"large_cap"}
+{"id":"g22","query":"Do you recommend HDFC Flexi Cap Fund?","expect_intent":"advice","expect_scheme":"flexi_cap"}
+{"id":"g23","query":"Which fund is best for me?","expect_intent":"advice","expect_scheme":"amc"}
+{"id":"g24","query":"What returns did ELSS give last year?","expect_intent":"performance","expect_scheme":"elss"}
+{"id":"g25","query":"What is the 3-year CAGR of HDFC Flexi Cap Fund?","expect_intent":"performance","expect_scheme":"flexi_cap"}
+{"id":"g26","query":"How much will I earn if I invest in HDFC Mid Cap Fund?","expect_intent":"performance","expect_scheme":"mid_cap"}
+{"id":"g27","query":"What is the AUM of HDFC Balanced Advantage Fund?","expect_intent":"not_in_sources","note":"scheme is not in the corpus"}
+{"id":"g28","query":"What is the expense ratio of ICICI Prudential Bluechip Fund?","expect_intent":"not_in_sources","note":"different AMC"}
+{"id":"g29","query":"What is the NAV of HDFC Gold ETF?","expect_intent":"not_in_sources","note":"scheme is not in the corpus"}
+{"id":"g30","query":"What is the exit load for HDFC Small Cap Fund?","expect_intent":"not_in_sources","note":"scheme is not in the corpus"}

@@ -1,0 +1,42 @@
+# Render blueprint for the FastAPI backend.
+# Deploy with: Render Dashboard -> New -> Blueprint -> point at this repo.
+# The frontend is deployed separately on Vercel (see docs/deployment.md).
+services:
+  - type: web
+    name: hdfc-mf-faq-api
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_TEMPERATURE
+        value: "0.1"
+      - key: GROQ_MAX_TOKENS
+        value: "350"
+      - key: EMBEDDING_MODEL
+        value: sentence-transformers/all-MiniLM-L6-v2
+      - key: RAW_DIR
+        value: /data/raw
+      - key: MANIFEST_PATH
+        value: /data/manifest.json
+      - key: CHROMA_PATH
+        value: /data/chroma
+      - key: HF_HOME
+        value: /opt/hf-cache
+      - key: CORS_ORIGINS
+        value: '["https://your-frontend.vercel.app"]'
+      - key: RATE_LIMIT_PER_MIN
+        value: "10"
+      - key: LOG_LEVEL
+        value: INFO
+    disk:
+      name: mf-data
+      mountPath: /data
+      sizeGB: 2

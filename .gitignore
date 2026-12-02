@@ -21,6 +21,9 @@ backend/eval/generation_results.json
 node_modules/
 .next/
 out/
+
+# Vercel
+.vercel/
 npm-debug.log*
 
 # OS / editor

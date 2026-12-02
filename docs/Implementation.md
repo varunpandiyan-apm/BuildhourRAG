@@ -5,7 +5,7 @@
 | **Document** | Phase-wise Implementation Plan |
 | **Based on** | `architecture.md` v1.0, `PRD.md` v1.0 |
 | **Location note** | Docs live in `docs/`; `backend/data/` is reserved for pipeline artifacts (Phase 0.1 completed). |
-| **Status** | Implemented through Phase 9 (live eval 30/30; deployment artifacts, container build unverified) |
+| **Status** | Implemented through Phase 9 (live eval 30/30; deployment artifacts incl. the Vercel container, container build unverified) |
 | **Last Updated** | 02 Dec 2026 |
 
 ---
@@ -33,7 +33,7 @@ P0 Skeleton ─▶ P1 Loading ─▶ P2 Chunking ─▶ P3 Embedding ─▶ P4 R
 | **P6** | PII, intent, refusals, validators | §9 | FR-6, FR-7, FR-14 | 3–4 h | Advice/PII 100% handled |
 | **P7** | Chat UI | §11 | FR-8…FR-13 | 6–8 h | All UI acceptance criteria pass |
 | **P8** | Eval, tuning, docs, demo prep | §16, §18 | §10, §11 | 3–4 h | Full PRD §11 checklist green |
-| **P9** | (Optional) Deploy | §18 | — | 2–3 h | Docker/Render build + public URL (artifacts implemented; container build unverified) |
+| **P9** | (Optional) Deploy | §18 | — | 2–3 h | Vercel/Compose/Render build + public URL (artifacts implemented; container build unverified) |
 
 **Total:** ~30–40 hours of focused work.
 
@@ -1281,14 +1281,17 @@ are included in the full run; `-m "not slow"` skips them.
 | File | Purpose |
 |---|---|
 | `backend/Dockerfile` | `python:3.12-slim`, torch CPU wheel, model baked into `/opt/hf-cache`, starts as root only to chown `/data` then drops to `appuser` (gosu), `HEALTHCHECK /api/health` |
+| `backend/Dockerfile.vercel` | Vercel container variant: model + corpus baked at build, non-root, no volume; `.vercel` suffix makes Vercel prefer it over `Dockerfile` |
+| `backend/vercel-start.sh` | Vercel boot: copies `/opt/mf-data` and `/opt/hf-cache` into `/tmp`, forces HF offline, execs uvicorn on `$PORT` |
 | `backend/docker-entrypoint.sh` | Ingests on first boot when the manifest **or** Chroma dir is absent (`RUN_INGEST=auto/always/never`), then execs uvicorn |
 | `backend/.dockerignore` | Excludes `.venv`, `data/`, tests, eval, `.env` |
 | `frontend/Dockerfile` | Multi-stage `node:22-alpine` build; `NEXT_PUBLIC_API_BASE_URL` is a build arg |
 | `frontend/.dockerignore` | Excludes `node_modules`, `.next`, `.env*` |
 | `docker-compose.yml` | Backend + frontend, `mf_data` volume at `/data`, health-gated startup |
 | `render.yaml` | Render blueprint: Docker service, `/data` disk, `GROQ_API_KEY` as a dashboard secret |
+| `.gitattributes` | Pins `*.sh` and `Dockerfile*` to LF so container entrypoints stay executable |
 | `app/core/ratelimit.py` | Sliding-window limiter + middleware |
-| `docs/deployment.md` | Full runbook: Compose, Render/Vercel, CORS, rate-limit and persistence checks, ops notes |
+| `docs/deployment.md` | Full runbook: Vercel (both services), Compose, Render, CORS, rate-limit and persistence checks, ops notes |
 
 The backend image installs `requirements.txt` with the PyTorch CPU index as an
 extra index, because the pin is `torch==2.15.0+cpu` (not on PyPI) while the other
@@ -1338,15 +1341,63 @@ The corpus lives at `/data` (`raw/`, `manifest.json`, `chroma/`), mounted from
 the `mf_data` volume in Compose and the Render disk. Restarting the service
 therefore keeps the 47 chunks and skips re-ingestion.
 
-### 9.4 Configuration
+### 9.4 Vercel container (primary hosted path)
+
+Vercel Functions can run an OCI image, but the runtime filesystem is read-only
+and has no persistent disk. The native Python runtime is also a poor fit: a
+500 MB bundle limit plus no durable Chroma directory. So the API is deployed as
+a **container project**:
+
+| Vercel setting | Value |
+|---|---|
+| Root Directory | `backend` |
+| Framework Preset | Container (auto-detected from `Dockerfile.vercel`) |
+| Build / Install / Output | empty — the image build owns them |
+| Environment | `GROQ_API_KEY`, `CORS_ORIGINS`, `PORT=8000`, model/limit vars |
+
+`Dockerfile.vercel`:
+
+1. installs `requirements.txt` with the PyTorch CPU extra index;
+2. warms the embedding model into `/opt/hf-cache`;
+3. runs `python -m scripts.ingest --rebuild` and **verifies** the result — all
+   five pages `ok` and a non-zero chunk count — so a blocked Groww fetch fails
+   the build instead of shipping an empty knowledge base;
+4. drops to a non-root user and starts `vercel-start.sh`.
+
+`vercel-start.sh` copies the baked corpus and model cache into `/tmp` on every
+boot (Chroma/SQLite and Hugging Face both write next to their caches), sets
+`HF_HUB_OFFLINE`/`TRANSFORMERS_OFFLINE` and the `/tmp` data paths, then execs
+uvicorn on `$PORT`.
+
+Consequences, all documented in the runbook:
+
+- The corpus is frozen at image build, so "Last updated from sources" is the
+  build date. Refresh by bumping `ARG CORPUS_REFRESH` and pushing (or redeploying
+  without build cache).
+- `RUN_INGEST` is unused on Vercel; the start script bypasses the entrypoint.
+- Cold start is ~20 s (copy + model load). Idle containers scale to zero after
+  5 minutes (30 s in preview).
+- The rate limiter is per instance; autoscaling multiplies the effective limit.
+- `PORT=8000` is mandatory — Vercel routes to 80 by default.
+- The image is ~1–2 GB and the first build takes several minutes.
+
+The frontend is a normal Next.js project (`frontend`, `npm ci` → `npm run
+build`, Node 22.x) with `NEXT_PUBLIC_API_BASE_URL` set for Production and
+Preview.
+
+### 9.5 Configuration
 
 `CORS_ORIGINS` stays a JSON array (`["https://app.vercel.app"]`). Compose and
 `render.yaml` set `RAW_DIR`, `MANIFEST_PATH`, `CHROMA_PATH` to `/data/...`; the
-image defaults already do the same, so a bare `docker run` is consistent.
+Compose/Render image defaults already do the same, so a bare `docker run` is
+consistent. The Vercel image sets them to `/opt/mf-data/...` at build and
+`vercel-start.sh` overrides them to `/tmp/mf-data/...` at runtime; they must not
+be set in the Vercel dashboard. `PORT=8000` is the one Vercel-specific variable
+that is required.
 `NEXT_PUBLIC_API_BASE_URL` is inlined by Next.js at build time — changing the API
 URL requires rebuilding the frontend image, which is called out in the runbook.
 
-### 9.5 Verification
+### 9.6 Verification
 
 Local checks (2 Dec 2026):
 
@@ -1375,16 +1426,18 @@ restart backend against existing data
 Secret hygiene: `findstr /s /m "gsk_" frontend\.next\*` and
 `"GROQ_API_KEY" frontend\src\*` both return nothing; `.env` remains gitignored.
 
-**Not verified locally:** the Docker image build and a real Render/Vercel deploy.
-Docker is not installed in this environment, so the files follow standard
-multi-stage patterns but have not been container-built here. The deployment guide
-labels this explicitly.
+**Not verified locally:** the Docker/Vercel image builds and a real Vercel or
+Render deploy. Docker is not installed in this environment, so the files follow
+standard multi-stage/container patterns but have not been container-built here.
+The deployment guide labels this explicitly.
 
 ### Definition of Done
 
 - [x] Backend and frontend images defined; model baked in; backend drops to non-root after fixing volume ownership.
+- [x] Vercel container image with a build-time corpus, verified at build (5/5 pages, 47 chunks) and staged into `/tmp` at boot.
 - [x] Compose stack with health checks and a persistent corpus volume.
 - [x] Render blueprint with a dashboard secret and `/data` disk.
+- [x] Vercel project settings documented for the API and the UI (`PORT=8000`, root dirs, Node 22.x).
 - [x] Rate limit active on `POST /api/chat`; 429 + `Retry-After` tested.
 - [x] CORS configurable per environment; preflight verified locally.
 - [x] Health check used by Compose, Render, and the image.

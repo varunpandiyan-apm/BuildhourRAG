@@ -111,8 +111,10 @@ rag-buildhour/
 │   │   └── run_eval.py              # P8 PRD §10 metrics
 │   ├── tests/
 │   ├── requirements.txt
-│   ├── Dockerfile                   # P9 backend image (model baked in)
+│   ├── Dockerfile                   # P9 backend image (model baked in, /data)
+│   ├── Dockerfile.vercel            # P9 Vercel container (corpus baked, /tmp)
 │   ├── docker-entrypoint.sh         # P9 first-boot ingest + serve
+│   ├── vercel-start.sh              # P9 stage baked corpus/model into /tmp
 │   └── .env.example
 ├── frontend/
 │   ├── src/
@@ -621,9 +623,13 @@ docker compose up --build
                NEXT_PUBLIC_API_BASE_URL is a build arg (inlined by Next.js)
 ```
 
-`render.yaml` describes the same backend as a Render Docker service with a 2 GB
-disk at `/data`; Vercel hosts `frontend/` with only
-`NEXT_PUBLIC_API_BASE_URL`. `CORS_ORIGINS` is a JSON array, not a comma list.
+`render.yaml` describes the same backend as a long-running Render Docker service
+with a 2 GB disk at `/data`. The primary hosted path is **two Vercel projects**:
+`frontend/` (Next.js) and `backend/` (container preset, `Dockerfile.vercel`),
+which bakes the corpus into the image because a Vercel container has a read-only
+filesystem and no persistent disk. `vercel-start.sh` copies the corpus and model
+cache to `/tmp` at boot; `PORT=8000` is required. `CORS_ORIGINS` is a JSON array,
+not a comma list.
 
 **Rate limiting.** `app/core/ratelimit.py` implements a thread-safe sliding
 window keyed by client IP (`X-Forwarded-For` aware) on `POST /api/chat` only.
@@ -633,10 +639,12 @@ that header so the browser can show the wait before the Retry button. State is
 per process: multiple workers multiply the effective limit, which is acceptable
 for a demo and documented.
 
-Chroma runs embedded in the backend process (persistent volume) — no separate
-service needed at this scale. The corpus is built once and reused; set
-`RUN_INGEST=always` to refresh it on every container start. Full instructions and
-verification commands: [`deployment.md`](deployment.md).
+Chroma runs embedded in the backend process (persistent `/data` volume on
+Compose/Render, `/tmp` staging on Vercel) — no separate service needed at this
+scale. The corpus is built once and reused; on Compose/Render set
+`RUN_INGEST=always` to refresh it on every container start, and on Vercel bump
+`CORPUS_REFRESH` and redeploy. Full instructions and verification commands:
+[`deployment.md`](deployment.md).
 
 > Docker is not installed on the build machine, so the images and Compose stack
 > were reviewed but not container-built locally. Rate limiting, CORS, health
@@ -657,7 +665,7 @@ verification commands: [`deployment.md`](deployment.md).
 | **P6 — Guardrails** | PII, intent, refusal templates | Advice/PII cases 100% handled |
 | **P7 — UI** | Chat UI, citations, disclaimer, chips | All FR-8…FR-13 pass |
 | **P8 — Eval & polish** | `run_eval.py`, latency tuning, README | PRD §11 acceptance criteria all checked |
-| **P9 — Deploy (optional)** | Dockerfiles, Compose, Render blueprint, rate limiter | Compose/Render build + public URL (artifacts implemented; container build unverified here) |
+| **P9 — Deploy (optional)** | Dockerfiles, Vercel container, Compose, Render blueprint, rate limiter | Compose/Render build + public URL (artifacts implemented; container build unverified here) |
 
 ---
 

@@ -34,6 +34,26 @@ npm run build
 npm start
 ```
 
+## Deploy (Vercel)
+
+The frontend is one of two Vercel projects; the API lives in `backend/` as a
+container project. Full walkthrough: [`docs/deployment.md`](../docs/deployment.md).
+
+| Setting | Value |
+|---|---|
+| Root Directory | `frontend` (the repo root has no `package.json`) |
+| Framework Preset | Next.js |
+| Install Command | `npm ci` |
+| Build Command | `npm run build` |
+| Output Directory | leave empty (`.next` is detected) |
+| Node.js Version | 22.x |
+| Environment variable | `NEXT_PUBLIC_API_BASE_URL=https://<api-project>.vercel.app` |
+
+Set the variable for **Production** and **Preview**. `NEXT_PUBLIC_*` values are
+inlined at build time, so changing the API URL requires a redeploy, and a missing
+value silently falls back to `http://localhost:8000`. Do not add backend secrets
+to this project.
+
 ## Layout
 
 | Path | Purpose |

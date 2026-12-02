@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1
+
+# Vercel container function for the FastAPI backend.
+#
+# Vercel's runtime filesystem is read-only (only /tmp is writable) and has no
+# persistent disk, so the corpus is built here at image-build time and staged
+# into /tmp by vercel-start.sh on every boot. The ".vercel" suffix makes Vercel
+# pick this file over the local/Render `Dockerfile` in the same directory.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/opt/hf-cache \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2 \
+    RAW_DIR=/opt/mf-data/raw \
+    MANIFEST_PATH=/opt/mf-data/manifest.json \
+    CHROMA_PATH=/opt/mf-data/chroma
+
+WORKDIR /app
+
+# ca-certificates for the Groww HTTPS fetch and the Groq client at runtime.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# torch==2.15.0+cpu comes from the PyTorch CPU index, not PyPI. The extra index
+# keeps every other dependency on PyPI.
+COPY requirements.txt ./
+RUN pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+    -r requirements.txt
+
+# Bake the embedding model into the image so cold starts never download it.
+RUN python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ['EMBEDDING_MODEL'])" \
+    && chmod -R a+rX /opt/hf-cache
+
+COPY app ./app
+COPY scripts ./scripts
+
+# Build the fixed corpus into the image (the runtime cannot write /data).
+# CORPUS_REFRESH busts the layer cache: change the value and redeploy to re-fetch
+# the five Groww pages. The verification step fails the build on a partial load
+# instead of shipping an empty knowledge base.
+ARG CORPUS_REFRESH=2026-12-02
+RUN mkdir -p /opt/mf-data \
+    && echo "[corpus] build ${CORPUS_REFRESH}" \
+    && python -m scripts.ingest --rebuild \
+    && python - <<'PY'
+import json
+import sys
+from pathlib import Path
+
+manifest = json.loads(Path("/opt/mf-data/manifest.json").read_text(encoding="utf-8"))
+pages = manifest.get("pages", [])
+failed = [p.get("scheme_id") for p in pages if p.get("status") != "ok"]
+count = (manifest.get("vector_store") or {}).get("count") or 0
+print(f"[verify] pages={len(pages)} failed={failed} chunks={count}")
+if len(pages) != 5 or failed or count <= 0:
+    sys.exit("[verify] corpus incomplete; refusing to build the image")
+PY
+
+COPY vercel-start.sh /usr/local/bin/vercel-start.sh
+
+RUN chmod +x /usr/local/bin/vercel-start.sh \
+    && useradd --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app /opt/mf-data /opt/hf-cache
+
+# Vercel routes to port 80 unless PORT is set; the project sets PORT=8000.
+USER appuser
+EXPOSE 8000
+CMD ["/usr/local/bin/vercel-start.sh"]

@@ -164,6 +164,7 @@ Verification evidence for each item is in `Implementation.md` (Appendix A) and
 1. Confirm the exact Groq model ID (`qwen/qwen3.8-27b`) is available on the account before build.
 2. "Last updated from sources" date — use the page fetch date or a date stated on the source page? (Assumption: page fetch date.)
 3. ~~Hosting/deployment target for the demo is not specified.~~ Resolved in v1.0
-   as an optional Phase 9: Docker Compose for a single host, or Render (API) +
-   Vercel (UI). A public URL is not required for acceptance.
+   as an optional Phase 9: Vercel for both services (Next.js UI + Python
+   container API), Docker Compose for a single host, or Render (API) + Vercel
+   (UI). A public URL is not required for acceptance.
 4. Language support — English only for v1 (assumed).

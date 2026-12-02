@@ -1,0 +1,5 @@
+# Keep container entrypoints LF even on Windows checkouts: a CRLF shebang
+# makes the image fail with "no such file or directory".
+*.sh text eol=lf
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf

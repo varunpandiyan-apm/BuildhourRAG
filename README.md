@@ -177,14 +177,28 @@ Open <http://localhost:3000>. The first boot builds the corpus into the
 `mf_data` volume; later boots reuse it. Health checks gate the frontend start,
 and `RATE_LIMIT_PER_MIN` (default `10`) protects `POST /api/chat`.
 
-### Render + Vercel
+### Vercel (both services)
 
-`render.yaml` provisions the API as a Docker web service with a `/data` disk;
-Vercel hosts `frontend/` and only needs `NEXT_PUBLIC_API_BASE_URL`. Set
+Two Vercel projects from this one repository:
+
+| Project | Root Directory | Preset | Build | Env |
+|---|---|---|---|---|
+| `hdfc-mf-faq-api` | `backend` | Container (`Dockerfile.vercel`) | image build | `GROQ_API_KEY`, `CORS_ORIGINS`, `PORT=8000` |
+| `hdfc-mf-faq` | `frontend` | Next.js | `npm ci` → `npm run build` | `NEXT_PUBLIC_API_BASE_URL` |
+
+The API image bakes the corpus and the embedding model in at build time
+(`backend/Dockerfile.vercel`), because Vercel containers are read-only and have
+no persistent disk; `backend/vercel-start.sh` stages both into `/tmp` at boot.
+Set `PORT=8000` — Vercel routes to port 80 by default.
+
+### Render + Vercel (alternative)
+
+`render.yaml` provisions the API as a long-running Docker service with a `/data`
+disk; Vercel hosts `frontend/` and only needs `NEXT_PUBLIC_API_BASE_URL`. Set
 `CORS_ORIGINS` to the Vercel URL on the backend.
 
-The full walkthrough — environment table, CORS preflight, rate-limit and
-persistence checks, cold-start notes, and scaling caveats — is in
+The full walkthrough — project settings, environment table, CORS preflight,
+rate-limit and persistence checks, cold-start notes, and scaling caveats — is in
 [`docs/deployment.md`](docs/deployment.md).
 
 > Docker is not installed on the machine this project was built on, so the image
@@ -313,8 +327,10 @@ backend/
   scripts/          ingest CLI
   tests/            pytest suite
   data/             gitignored raw pages, manifest, Chroma store
-  Dockerfile        backend image (model baked in)
+  Dockerfile        backend image (model baked in, /data volume)
+  Dockerfile.vercel Vercel container image (corpus baked in, /tmp staging)
   docker-entrypoint.sh
+  vercel-start.sh
 frontend/
   src/app/          page shell, metadata, global styles
   src/components/   ChatWindow, EmptyState, Composer, MessageBubble, …
@@ -327,7 +343,7 @@ docs/
   architecture.md   system design
   Implementation.md phase-by-phase build record
   demo.md           5-minute demo script
-  deployment.md     Docker, Render/Vercel, verification
+  deployment.md     Vercel, Compose, Render, verification
   screenshots/      captured from the production build
 ```
 
